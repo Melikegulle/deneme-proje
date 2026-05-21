@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PULSE — Haber Akışı</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --accent: #e8ff3e;
+    --accent-dim: rgba(232,255,62,0.12);
+    --text: #f0f0f0;
+    --muted: #888;
+    --red: #ff4545;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,10,10,0.92);
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 4px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .logo span {
+    color: var(--text);
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--red);
+  }
+
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--red);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  /* SEARCH BAR */
+  .search-section {
+    padding: 2rem 2rem 0;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  .search-wrap {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .search-wrap:focus-within {
+    border-color: var(--accent);
+  }
+
+  #searchInput {
+    flex: 1;
+    background: var(--surface);
+    border: none;
+    outline: none;
+    padding: 14px 18px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: var(--text);
+  }
+
+  #searchInput::placeholder { color: var(--muted); }
+
+  #searchBtn {
+    background: var(--accent);
+    border: none;
+    padding: 0 24px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    color: #0a0a0a;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+
+  #searchBtn:hover { background: #d4eb30; }
+
+  /* API KEY NOTICE */
+  .api-notice {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    padding: 10px 16px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .api-notice input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    min-width: 0;
+  }
+
+  .api-notice input::placeholder { color: rgba(232,255,62,0.4); }
+
+  .api-save-btn {
+    background: var(--accent);
+    border: none;
+    padding: 4px 12px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #0a0a0a;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* CATEGORIES */
+  .categories {
+    display: flex;
+    gap: 8px;
+    padding: 1.5rem 2rem 0;
+    max-width: 860px;
+    margin: 0 auto;
+    flex-wrap: wrap;
+  }
+
+  .cat-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 6px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .cat-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .cat-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0a0a0a;
+  }
+
+  /* MAIN */
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  /* STATUS */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    min-height: 24px;
+  }
+
+  .status-text {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .status-text strong { color: var(--text); }
+
+  /* LOADING */
+  .loader {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 5rem 0;
+    gap: 1rem;
+  }
+
+  .loader.show { display: flex; }
+
+  .loader-bars {
+    display: flex;
+    gap: 4px;
+    align-items: flex-end;
+    height: 40px;
+  }
+
+  .loader-bars span {
+    width: 4px;
+    border-radius: 2px;
+    background: var(--accent);
+    animation: bar 0.8s ease-in-out infinite;
+  }
+
+  .loader-bars span:nth-child(1) { height: 20px; animation-delay: 0s; }
+  .loader-bars span:nth-child(2) { height: 35px; animation-delay: 0.1s; }
+  .loader-bars span:nth-child(3) { height: 25px; animation-delay: 0.2s; }
+  .loader-bars span:nth-child(4) { height: 40px; animation-delay: 0.3s; }
+  .loader-bars span:nth-child(5) { height: 20px; animation-delay: 0.4s; }
+
+  @keyframes bar {
+    0%, 100% { transform: scaleY(1); opacity: 1; }
+    50% { transform: scaleY(0.4); opacity: 0.4; }
+  }
+
+  .loader p {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* ERROR */
+  .error-msg {
+    display: none;
+    background: rgba(255,69,69,0.08);
+    border: 1px solid rgba(255,69,69,0.3);
+    border-radius: 4px;
+    padding: 1rem 1.25rem;
+    color: var(--red);
+    font-size: 14px;
+    margin-bottom: 1.5rem;
+  }
+
+  .error-msg.show { display: block; }
+
+  /* GRID */
+  #newsGrid {
+    display: grid;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  /* NEWS CARD */
+  .news-card {
+    background: var(--surface);
+    padding: 1.5rem;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1rem;
+    text-decoration: none;
+    color: inherit;
+    transition: background 0.15s;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .news-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: transparent;
+    transition: background 0.15s;
+  }
+
+  .news-card:hover { background: var(--surface2); }
+  .news-card:hover::before { background: var(--accent); }
+
+  .card-content { min-width: 0; }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .card-source {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .card-sep {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+
+  .card-date {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .card-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem;
+    line-height: 1.4;
+    color: var(--text);
+    margin-bottom: 8px;
+    transition: color 0.15s;
+  }
+
+  .news-card:hover .card-title { color: var(--accent); }
+
+  .card-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-img-wrap {
+    width: 100px;
+    height: 70px;
+    border-radius: 3px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
+  }
+
+  .news-card:hover .card-img-wrap img { transform: scale(1.05); }
+
+  .no-img {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    color: var(--border);
+    letter-spacing: 2px;
+  }
+
+  /* FEATURED (first card) */
+  .news-card.featured {
+    grid-template-columns: 1fr;
+    padding: 2rem;
+  }
+
+  .news-card.featured .card-img-wrap {
+    width: 100%;
+    height: 200px;
+    margin-bottom: 1.25rem;
+  }
+
+  .news-card.featured .card-title {
+    font-size: 1.6rem;
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    display: none;
+    text-align: center;
+    padding: 5rem 0;
+  }
+
+  .empty-state.show { display: block; }
+
+  .empty-state h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3rem;
+    letter-spacing: 4px;
+    color: var(--border);
+    margin-bottom: 0.5rem;
+  }
+
+  .empty-state p { font-size: 14px; color: var(--muted); }
+
+  /* LOAD MORE */
+  #loadMoreBtn {
+    display: none;
+    width: 100%;
+    margin-top: 1rem;
+    padding: 14px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  #loadMoreBtn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  #loadMoreBtn.show { display: block; }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--muted);
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+    margin-top: 3rem;
+    letter-spacing: 0.5px;
+  }
+
+  footer a { color: var(--accent); text-decoration: none; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (max-width: 600px) {
+    header { padding: 0 1rem; }
+    .search-section, .categories, main { padding-left: 1rem; padding-right: 1rem; }
+    .card-img-wrap { width: 72px; height: 56px; }
+    .news-card.featured .card-img-wrap { height: 140px; }
+    .news-card.featured .card-title { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">PUL<span>SE</span></div>
+  <div class="header-right">
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      CANLI
+    </div>
+  </div>
+</header>
+
+<div class="search-section">
+  <div class="search-wrap">
+    <input type="text" id="searchInput" placeholder="Haber ara... (ör: yapay zeka, ekonomi, spor)" />
+    <button id="searchBtn">ARA</button>
+  </div>
+  <div class="api-notice" id="apiNotice">
+    <span>🔑</span>
+    <input type="text" id="apiKeyInput" placeholder="GNews API key'inizi buraya girin (gnews.io'dan ücretsiz alın)" />
+    <button class="api-save-btn" id="saveKeyBtn">Kaydet</button>
+  </div>
+</div>
+
+<div class="categories">
+  <button class="cat-btn active" data-topic="general">Genel</button>
+  <button class="cat-btn" data-topic="technology">Teknoloji</button>
+  <button class="cat-btn" data-topic="sports">Spor</button>
+  <button class="cat-btn" data-topic="business">Ekonomi</button>
+  <button class="cat-btn" data-topic="science">Bilim</button>
+  <button class="cat-btn" data-topic="health">Sağlık</button>
+  <button class="cat-btn" data-topic="entertainment">Eğlence</button>
+</div>
+
+<main>
+  <div class="status-bar">
+    <div class="status-text" id="statusText">Aramak için bir konu seçin ya da arama yapın.</div>
+  </div>
+
+  <div class="loader" id="loader">
+    <div class="loader-bars">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <p>Haberler yükleniyor...</p>
+  </div>
+
+  <div class="error-msg" id="errorMsg"></div>
+
+  <div class="empty-state" id="emptyState">
+    <h2>SONUÇ YOK</h2>
+    <p>Farklı bir arama terimi deneyin.</p>
+  </div>
+
+  <div id="newsGrid"></div>
+  <button id="loadMoreBtn">Daha Fazla Yükle</button>
+</main>
+
+<footer>
+  PULSE — <a href="https://gnews.io" target="_blank">GNews API</a> tarafından desteklenmektedir
+</footer>
+
+<script>
+  const API_BASE = 'https://gnews.io/api/v4';
+  const PROXY = 'https://corsproxy.io/?';
+  let currentPage = 1;
+  let currentQuery = '';
+  let currentTopic = 'general';
+  let currentApiKey = localStorage.getItem('gnews_api_key') || '';
+  let totalResults = 0;
+  const PAGE_SIZE = 10;
+
+  const searchInput = document.getElementById('searchInput');
+  const searchBtn = document.getElementById('searchBtn');
+  const apiKeyInput = document.getElementById('apiKeyInput');
+  const apiNotice = document.getElementById('apiNotice');
+  const saveKeyBtn = document.getElementById('saveKeyBtn');
+  const loader = document.getElementById('loader');
+  const errorMsg = document.getElementById('errorMsg');
+  const emptyState = document.getElementById('emptyState');
+  const newsGrid = document.getElementById('newsGrid');
+  const loadMoreBtn = document.getElementById('loadMoreBtn');
+  const statusText = document.getElementById('statusText');
+
+  if (currentApiKey) {
+    apiKeyInput.value = currentApiKey;
+    apiNotice.style.borderColor = 'rgba(232,255,62,0.3)';
+  }
+
+  saveKeyBtn.addEventListener('click', () => {
+    const key = apiKeyInput.value.trim();
+    if (!key) return;
+    currentApiKey = key;
+    localStorage.setItem('gnews_api_key', key);
+    apiNotice.style.borderColor = '#e8ff3e';
+    saveKeyBtn.textContent = '✓ Kaydedildi';
+    setTimeout(() => saveKeyBtn.textContent = 'Kaydet', 2000);
+    fetchNews(true);
+  });
+
+  document.querySelectorAll('.cat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentTopic = btn.dataset.topic;
+      currentQuery = '';
+      searchInput.value = '';
+      fetchNews(true);
+    });
+  });
+
+  searchBtn.addEventListener('click', () => doSearch());
+  searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+  loadMoreBtn.addEventListener('click', () => {
+    currentPage++;
+    fetchNews(false);
+  });
+
+  function doSearch() {
+    const q = searchInput.value.trim();
+    if (!q) return;
+    currentQuery = q;
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    fetchNews(true);
+  }
+
+  function showLoader(show) {
+    loader.classList.toggle('show', show);
+  }
+
+  function showError(msg) {
+    errorMsg.textContent = msg;
+    errorMsg.classList.add('show');
+  }
+
+  function hideError() {
+    errorMsg.classList.remove('show');
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function buildCard(article, index) {
+    const card = document.createElement('a');
+    card.href = article.url;
+    card.target = '_blank';
+    card.rel = 'noopener noreferrer';
+    card.className = 'news-card' + (index === 0 ? ' featured' : '');
+
+    const imgHtml = article.image
+      ? `<img src="${article.image}" alt="" loading="lazy" onerror="this.parentElement.innerHTML='<span class=no-img>NEWS</span>'" />`
+      : `<span class="no-img">NEWS</span>`;
+
+    if (index === 0) {
+      card.innerHTML = `
+        <div class="card-img-wrap">${imgHtml}</div>
+        <div class="card-content">
+          <div class="card-meta">
+            <span class="card-source">${article.source?.name || 'Kaynak'}</span>
+            <div class="card-sep"></div>
+            <span class="card-date">${formatDate(article.publishedAt)}</span>
+          </div>
+          <h2 class="card-title">${article.title}</h2>
+          <p class="card-desc">${article.description || ''}</p>
+        </div>`;
+    } else {
+      card.innerHTML = `
+        <div class="card-content">
+          <div class="card-meta">
+            <span class="card-source">${article.source?.name || 'Kaynak'}</span>
+            <div class="card-sep"></div>
+            <span class="card-date">${formatDate(article.publishedAt)}</span>
+          </div>
+          <h3 class="card-title">${article.title}</h3>
+          <p class="card-desc">${article.description || ''}</p>
+        </div>
+        <div class="card-img-wrap">${imgHtml}</div>`;
+    }
+
+    return card;
+  }
+
+  async function fetchNews(reset) {
+    if (!currentApiKey) {
+      showError('Lütfen önce GNews API key\'inizi girin. gnews.io adresinden ücretsiz alabilirsiniz.');
+      return;
+    }
+
+    hideError();
+    emptyState.classList.remove('show');
+    loadMoreBtn.classList.remove('show');
+
+    if (reset) {
+      currentPage = 1;
+      newsGrid.innerHTML = '';
+    }
+
+    showLoader(true);
+
+    try {
+      let gnewsUrl;
+      if (currentQuery) {
+        gnewsUrl = `${API_BASE}/search?q=${encodeURIComponent(currentQuery)}&lang=tr&max=${PAGE_SIZE}&page=${currentPage}&apikey=${currentApiKey}`;
+      } else {
+        gnewsUrl = `${API_BASE}/top-headlines?topic=${currentTopic}&lang=tr&country=tr&max=${PAGE_SIZE}&page=${currentPage}&apikey=${currentApiKey}`;
+      }
+
+      // Önce direkt dene, CORS hatası alırsa proxy ile tekrar dene
+      let res;
+      try {
+        res = await fetch(gnewsUrl);
+      } catch {
+        res = await fetch(PROXY + encodeURIComponent(gnewsUrl));
+      }
+      const data = await res.json();
+
+      if (!res.ok) {
+        const errMap = {
+          403: 'Geçersiz API key. Lütfen gnews.io üzerinden doğrulayın.',
+          429: 'Günlük istek limitine ulaşıldı (100 istek/gün).',
+        };
+        throw new Error(errMap[res.status] || data.errors?.[0] || 'Bir hata oluştu.');
+      }
+
+      const articles = data.articles || [];
+      totalResults = data.totalArticles || 0;
+
+      if (articles.length === 0 && reset) {
+        emptyState.classList.add('show');
+        statusText.textContent = 'Sonuç bulunamadı.';
+      } else {
+        articles.forEach((a, i) => {
+          newsGrid.appendChild(buildCard(a, reset ? i : i + 999));
+        });
+
+        const shown = newsGrid.querySelectorAll('.news-card').length;
+        statusText.innerHTML = `<strong>${shown}</strong> / ${totalResults} haber`;
+
+        if (shown < totalResults && articles.length === PAGE_SIZE) {
+          loadMoreBtn.classList.add('show');
+        }
+      }
+    } catch (err) {
+      showError(err.message);
+    } finally {
+      showLoader(false);
+    }
+  }
+
+  // Auto-load on start if key exists
+  if (currentApiKey) fetchNews(true);
+</script>
+</body>
+</html>
